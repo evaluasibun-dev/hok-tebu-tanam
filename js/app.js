@@ -627,6 +627,15 @@
       gambarHadir();
       $('#hal-prev').onclick = function () { if (H.hal > 0) { H.hal--; gambarHadir(); } };
       $('#hal-next').onclick = function () { if (H.hal < maxHal) { H.hal++; gambarHadir(); } };
+      // judul tanggal menempel: daftar hadir punya gulungan sendiri; saat digulir, halaman ikut disejajarkan
+      // supaya baris judul tanggal tidak tertutup menu atas
+      (function () {
+        var w = $('.hadir-wrap'); if (!w) return;
+        var atas = function () { var t = document.querySelector('.top'), h = t ? t.getBoundingClientRect().height : 0; document.documentElement.style.setProperty('--tinggi-atas', h + 'px'); return h; };
+        atas();
+        if (!window.__hadirAtas) { window.__hadirAtas = 1; window.addEventListener('resize', atas); }
+        w.addEventListener('scroll', function () { var h = atas(), r = w.getBoundingClientRect(); if (w.scrollTop > 0 && r.top < h - 1) window.scrollBy(0, r.top - h - 8); }, { passive: true });
+      })();
       if (!tulis) return;
       $$('.nilai-klik [data-nk]').forEach(function (bt) { bt.onclick = function () { S.nilaiKlik = Number(bt.dataset.nk); $('#nk-lain').value = ''; $$('.nilai-klik [data-nk]').forEach(function (x) { x.classList.toggle('aktif', x === bt); }); }; });
       $('#nk-lain').onchange = function () {
