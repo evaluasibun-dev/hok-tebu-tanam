@@ -896,12 +896,24 @@
           });
         return siap.then(function (x) {
           if (x.meta) x.meta.asli = file.name.slice(0, 80);
-          return API.panggil('berkas.unggah', { id_poktan: p.id, grup: grup, slot: slot, mime: x.mime, data: x.data, meta: x.meta || { asli: file.name.slice(0, 80) } });
+          return API.panggil('berkas.unggah', { id_poktan: p.id, grup: grup, slot: slot, mime: x.mime, data: x.data, meta: x.meta || { asli: file.name.slice(0, 80) }, ringan: true });
         }).then(function (r) {
           delete PROSES[kunci];
           if (!r.ok) { U.toast(r.pesan, true); gambarDok(); return; }
-          if (!r.data || !Array.isArray(r.data.berkas)) { U.toast('Jawaban server tidak lengkap; muat ulang tab ini untuk memeriksa berkas.', true); gambarDok(); return; }
-          if (S.detail && S.detail.poktan.id === p.id) S.berkas = r.data.berkas;
+          var adaDaftar = r.data && Array.isArray(r.data.berkas), adaBaru = r.data && r.data.baru;
+          if (!adaDaftar && !adaBaru) { U.toast('Jawaban server tidak lengkap; muat ulang tab ini untuk memeriksa berkas.', true); gambarDok(); return; }
+          if (S.detail && S.detail.poktan.id === p.id) {
+            if (adaDaftar) S.berkas = r.data.berkas;
+            else {
+              // server versi cepat hanya mengirim berkas baru: ganti berkas lama di slot yang sama, tanpa membaca ulang folder
+              var b = r.data.baru, awal = r.data.ganti || '';
+              S.berkas = (S.berkas || []).filter(function (f) {
+                if (f.grup !== b.grup) return true;
+                var nm = f.nama.replace(/\.[a-z]+$/i, '');
+                return b.grup === 'ktp' ? nm.indexOf(awal) !== 0 : nm !== awal;
+              }).concat([b]);
+            }
+          }
           ANTRE.ok++; gambarDok();
         }).catch(function (er) { delete PROSES[kunci]; U.toast('Gagal mengunggah: ' + (er && er.message || er), true); gambarDok(); });
       }).then(function () {
@@ -914,9 +926,18 @@
     }
   }
 
+  // simpanan foto selama halaman terbuka: berkas yang sudah pernah diambil tidak diambil ulang dari Drive
+  var FOTO = {}, nFOTO = 0;
+  function ambilBerkas(id) {
+    if (FOTO[id]) return Promise.resolve({ ok: true, data: FOTO[id] });
+    return API.panggil('berkas.lihat', { fileId: id }).then(function (r) {
+      if (r.ok && r.data && nFOTO < 400) { FOTO[id] = r.data; nFOTO++; }
+      return r;
+    });
+  }
   function lihatBerkas(id) {
     U.dialog('<div class="memuat">Mengambil berkas dari Google Drive…</div>');
-    API.panggil('berkas.lihat', { fileId: id }).then(function (r) {
+    ambilBerkas(id).then(function (r) {
       if (!r.ok) { U.dialog(galat(r)); return; }
       var url = U.blobURL(r.data.mime, r.data.data);
       U.dialog('<h2>' + e(r.data.nama) + '</h2>' + (r.data.mime === 'application/pdf' ? '<iframe src="' + url + '" title="' + e(r.data.nama) + '"></iframe>' : '<img src="' + url + '" alt="' + e(r.data.nama) + '">') +
@@ -948,7 +969,7 @@
         if (!f) return Promise.resolve();
         var nm = f.nama.replace(/\.[a-z]+$/i, '');
         if (f.mime === 'application/pdf') { F.foto[nm] = { pdf: true, nama: f.nama }; return kerja(); }
-        return API.panggil('berkas.lihat', { fileId: f.id }).then(function (r) { if (r.ok) F.foto[nm] = { url: U.dataURL(r.data.mime, r.data.data), meta: f.meta }; }).then(kerja);
+        return ambilBerkas(f.id).then(function (r) { if (r.ok) F.foto[nm] = { url: U.dataURL(r.data.mime, r.data.data), meta: f.meta }; }).then(kerja);
       };
       return Promise.all([kerja(), kerja(), kerja(), kerja()]);
     }).then(function () { return F; });
