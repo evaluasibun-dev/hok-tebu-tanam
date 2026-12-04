@@ -30,6 +30,10 @@ var API = (function () {
       });
   }
 
+  // Aksi yang hanya MEMBACA aman dikirim ulang bila jaringan / server Google gagal sesaat.
+  // Aksi menyimpan TIDAK diulang otomatis (bisa jadi sudah tersimpan).
+  var BACA_SAJA = { 'bootstrap': 1, 'poktan.get': 1, 'berkas.daftar': 1, 'berkas.lihat': 1 };
+
   // SIBUK = permintaan belum diproses sama sekali (antrean penuh), jadi aman dikirim ulang otomatis
   function kirimUlang(body, ke) {
     return kirim(body).then(function (res) {
@@ -40,9 +44,17 @@ var API = (function () {
     });
   }
 
+  // gagal jaringan / jawaban bukan JSON: aksi baca dicoba lagi maksimal 2 kali
+  function kirimAman(body, ke) {
+    return kirimUlang(body, 0).catch(function (e) {
+      if (!BACA_SAJA[body.action] || ke >= 2) throw e;
+      return new Promise(function (ok) { setTimeout(ok, 1500 * (ke + 1)); }).then(function () { return kirimAman(body, ke + 1); });
+    });
+  }
+
   function panggil(action, params) {
     var body = Object.assign({ action: action, token: sesi ? sesi.token : '' }, params || {});
-    return kirimUlang(body, 0).then(function (res) {
+    return kirimAman(body, 0).then(function (res) {
       if (!res.ok && res.kode === 'SESI') {
         sesi = null; simpanSesi(null);
         if (location.hash !== '#/masuk') location.hash = '#/masuk';
