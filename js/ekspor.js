@@ -300,7 +300,7 @@ var EKSPOR = (function () {
     ['NO', 'DOKUMEN KEGIATAN', 'CHECK LIST', 'KETERANGAN'].forEach(function (x, i) { sel(ws, kol(i + 1) + r, x, { h: 'center', bold: true, border: true, fill: true }); });
     var docs = [
       ['Surat Perjanjian Kerjasama dengan ' + nv.jk_label, p.no_spk && p.tgl_spk], ['SPTJM ' + nv.jk_label, p.tgl_sptjm], ['Rencana Usaha Kegiatan Kelompok (RUKK)', p.tgl_rukk],
-      ['Buku rekening atas nama ' + nv.jk_label, (d.rek || []).length >= 3], ['Foto KTP Ketua dan NPWP ' + nv.jk_label + ' / Ketua', h.dok && h.dok.idn >= 2], ['Daftar hadir kerja', h.nPek > 0], ['Laporan Hasil Pekerjaan Ketua Kelompok ke PPK', p.tgl_lap],
+      ['Buku rekening atas nama ' + nv.jk_label, HOK.rekLengkap(d)], ['Foto KTP Ketua dan NPWP ' + nv.jk_label + ' / Ketua', h.dok && h.dok.idn >= 2], ['Daftar hadir kerja', h.nPek > 0], ['Laporan Hasil Pekerjaan Ketua Kelompok ke PPK', p.tgl_lap],
       ['Berita Acara Pemeriksaan Hasil Pekerjaan oleh Tim Teknis', p.no_bap && p.tgl_bap], ['BAST Petani ke PPK', p.no_bast && p.tgl_bast], ['Bukti Pembayaran Petani', p.tgl_tt],
       ['Foto/Dokumentasi Kegiatan Geotagging (sebelum, proses, sesudah)', (d.geo || []).length >= HOK.SLOT.geo.length], ['Kwitansi Pembayaran ke Petani', p.tgl_kw],
       ['Foto KTP Petani Pekerja', h.dok && h.nPek > 0 && h.dok.ktp >= h.nPek], ['List Data ' + nv.jk_label + ' (alamat sesuai buku rekening)', p.norek && p.desa]

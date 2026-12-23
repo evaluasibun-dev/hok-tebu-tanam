@@ -6,7 +6,7 @@
 var HOK = (function () {
   'use strict';
 
-  var VERSI = '2.5.0';
+  var VERSI = '2.5.1';
 
   // ------------------------------------------------------------------ skema tabel
   var TABEL = {
@@ -77,7 +77,7 @@ var HOK = (function () {
 
   var SLOT = {
     idn: [['ktp_ketua', 'KTP ketua kelompok tani'], ['npwp', 'NPWP kelompok tani / ketua']],
-    rek: [['depan', 'Halaman depan'], ['mutasi_sebelum', 'Mutasi sebelum dana masuk'], ['mutasi_sesudah', 'Mutasi setelah ditarik']],
+    rek: [['depan', 'Halaman depan'], ['mutasi_sesudah', 'Mutasi setelah ditarik']],
     geo: [['olah_0persen_1', 'Pengolahan 0% · foto 1'], ['olah_0persen_2', 'Pengolahan 0% · foto 2'], ['olah_50persen_1', 'Pengolahan 50% · foto 1'], ['olah_50persen_2', 'Pengolahan 50% · foto 2'],
       ['olah_100persen_1', 'Pengolahan 100% · foto 1'], ['olah_100persen_2', 'Pengolahan 100% · foto 2'],
       ['tanam_0persen_1', 'Penanaman 0% · foto 1'], ['tanam_0persen_2', 'Penanaman 0% · foto 2'], ['tanam_50persen_1', 'Penanaman 50% · foto 1'], ['tanam_50persen_2', 'Penanaman 50% · foto 2'],
@@ -353,6 +353,10 @@ var HOK = (function () {
     var n = k.length + belum.length;
     return { kode: k, kKtp: belum.length, ktpBelum: belum.slice(0, 40), n: n, butuh: butuh, persen: Math.max(0, Math.round((butuh - n) / butuh * 100)), lengkap: n === 0, ttdHitung: ttdDihitung(p) };
   }
+  // foto yang tidak dipakai lagi: berkas lama tetap bisa dilihat di menu Pencairan, tetapi tidak dihitung
+  var REK_LAMA = [['mutasi_sebelum', 'Mutasi sebelum dana masuk']];
+  // buku rekening lengkap bila semua foto di SLOT.rek ada
+  function rekLengkap(d) { var a = (d && d.rek) || []; return SLOT.rek.every(function (x) { return a.indexOf(x[0]) >= 0; }); }
   // bukti mutasi rekening tetap disimpan di folder buku rekening, tetapi ditampilkan di menu Pencairan
   function kategoriKurang(kode) { return /^rek:mutasi_/.test(kode) ? 'cair' : kode.split(':')[0]; }
 
@@ -1397,7 +1401,7 @@ var HOK = (function () {
     cekNik: cekNik, isISO: isISO, awalHadir: awalHadir, hari: hari, dariHari: dariHari, num: num, r3: r3, hokW: hokW, parseHadir: parseHadir, parseNilai: parseNilai, teksHadir: teksHadir, nilaiSah: nilaiSah, JENIS_KEL: JENIS_KEL, DAFTAR_JENIS_KEL: DAFTAR_JENIS_KEL, jenisKel: jenisKel, npwpAn: npwpAn, tarif: tarif, kodeKeg: kodeKeg, idLokal: idLokal,
     namaFolder: namaFolder, validasiPoktan: validasiPoktan, validasiPekerja: validasiPekerja, sha256: sha256, hashKode: hashKode,
     settingObj: settingObj, by: by, tglPendek: tglPendek, rp: rp,
-    PENGINGAT: PENGINGAT, KAT_KURANG: KAT_KURANG, GABUNGAN: GABUNGAN, labelKurang: labelKurang, kategoriKurang: kategoriKurang, ttdDihitung: ttdDihitung, jenisKeg: jenisKeg, tahapSK: tahapSK, TAHAP_SK: TAHAP_SK
+    PENGINGAT: PENGINGAT, KAT_KURANG: KAT_KURANG, GABUNGAN: GABUNGAN, REK_LAMA: REK_LAMA, rekLengkap: rekLengkap, labelKurang: labelKurang, kategoriKurang: kategoriKurang, ttdDihitung: ttdDihitung, jenisKeg: jenisKeg, tahapSK: tahapSK, TAHAP_SK: TAHAP_SK
   };
 })();
 

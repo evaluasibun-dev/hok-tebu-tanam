@@ -73,7 +73,7 @@ var FORM = (function () {
       ['Surat Perjanjian Kerjasama dengan ' + JK(F).label + '', F.p.no_spk && F.p.tgl_spk, 'Tanggal setelah DIPA dan SK CPCL'],
       ['SPTJM ' + JK(F).label + '', F.p.tgl_sptjm, 'Materai 10.000'],
       ['Rencana Usaha Kegiatan Kelompok (RUKK)', F.p.tgl_rukk, ''],
-      ['Buku rekening atas nama ' + JK(F).label + '', (d.rek || []).length >= 3, 'Foto berwarna halaman depan dan mutasi'],
+      ['Buku rekening atas nama ' + JK(F).label + '', HOK.rekLengkap(d), 'Foto berwarna halaman depan dan mutasi'],
       ['Foto KTP Ketua dan NPWP ' + JK(F).label + ' / Ketua', h.dok && h.dok.idn >= 2, 'NPWP atas nama ' + (HOK.npwpAn(F.p) || '…')],
       ['Daftar hadir kerja', h.per.olah.nPek > 0 && h.per.tanam.nPek > 0, 'pengolahan ' + h.per.olah.rHOK + ' HOK, penanaman ' + h.per.tanam.rHOK + ' HOK'],
       ['Laporan Hasil Pekerjaan Ketua Kelompok ke PPK', F.p.tgl_lap, ''],
