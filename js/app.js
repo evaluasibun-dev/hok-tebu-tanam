@@ -88,7 +88,7 @@
     var nav = [['dashboard', 'Dashboard'], ['poktan', 'Poktan'], ['temuan', 'Temuan' + (nTem ? ' (' + nTem + ')' : '')], ['pengaturan', 'Pengaturan']];
     var wilayah = u.peran === 'pusat' ? 'Pusat' : u.peran === 'provinsi' ? 'Provinsi ' + u.provinsi : 'Kabupaten ' + u.kab;
     return (API.demo ? '<div class="demo-pita"><b>Mode demo.</b> Data contoh fiktif, tersimpan hanya di browser ini dan hilang saat halaman dimuat ulang.</div>' : '') +
-      '<header class="top"><div class="top-in"><div class="merek"><span role="img" aria-label="Ikon HOK 15 + 25" style="display:flex"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1D4E89"/><path d="M20 54 L23 12" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/><path d="M16.5 24 h9 M15.8 35 h9 M15 46 h9" stroke="#1D4E89" stroke-width="2.4" stroke-linecap="round"/><path d="M22.5 20 C 26 14, 30 10, 34 9 C 31 13, 27 17, 23 22 Z" fill="#CFE8B0"/><text x="45" y="31" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="19" fill="#FFFFFF">15</text><rect x="35" y="35" width="20" height="2.5" rx="1.2" fill="#FFFFFF"/><text x="45" y="55" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="19" fill="#FFFFFF">25</text></svg></span><b>HOK Tebu ' + e(S.boot.setting.tahun) + '</b><span class="skema-kecil">15 + 25</span><span class="pill biru">' + e(wilayah) + '</span></div>' +
+      '<header class="top"><div class="top-in"><div class="merek"><span role="img" aria-label="Ikon HOK 15 + 25" style="display:flex"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1D4E89"/><path d="M20 54 L23 12" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/><path d="M16.5 24 h9 M15.8 35 h9 M15 46 h9" stroke="#1D4E89" stroke-width="2.4" stroke-linecap="round"/><path d="M22.5 20 C 26 14, 30 10, 34 9 C 31 13, 27 17, 23 22 Z" fill="#CFE8B0"/><text x="45" y="31" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="19" fill="#FFFFFF">15</text><rect x="35" y="35" width="20" height="2.5" rx="1.2" fill="#FFFFFF"/><text x="45" y="55" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="19" fill="#FFFFFF">25</text></svg></span><b>HOK Tebu ' + e(S.boot.setting.tahun) + '</b><span class="kecil muted">V' + e(HOK.VERSI) + '</span><span class="skema-kecil">15 + 25</span><span class="pill biru">' + e(wilayah) + '</span></div>' +
       '<nav class="nav" aria-label="Menu utama">' + nav.map(function (n) { return '<a href="#/' + n[0] + '" class="' + (aktif === n[0] ? 'aktif' : '') + '">' + e(n[1]) + '</a>'; }).join('') + '</nav>' +
       '<div class="akun">' + (function () { var nB = belumLengkap().length; return nB ? '<button class="btn kecil lonceng ' + fase().k + '" id="btn-ingat" type="button" aria-label="Pengingat: ' + nB + ' kelompok belum lengkap" title="Pengingat kelengkapan dokumen"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="jml">' + nB + '</span></button>' : ''; })() + '<span>' + e(u.nama) + '</span><button class="btn kecil" id="btn-segar" title="Ambil data terbaru dari server">Muat ulang</button><button class="btn kecil" id="btn-keluar">Keluar</button></div></div></header>' +
       '<main class="isi">' + isi + '</main>';
@@ -241,7 +241,7 @@
   }
   function tabKurang(head) {
     var p = S.detail.poktan, q = p.hit.kurang, f = fase(), id = encodeURIComponent(p.id);
-    var namaTab = { data: 'Data poktan', hadir: 'Kehadiran (HOK)', dokumen: 'Dokumen & foto' };
+    var namaTab = { data: 'Data poktan', hadir: 'Kehadiran (HOK)', dokumen: 'Dokumen & foto', cair: 'Pencairan' };
     var grup = HOK.KAT_KURANG.map(function (k) {
       var item = q.kode.filter(function (c) { return HOK.kategoriKurang(c) === k[0]; }).map(function (c) { return { label: HOK.labelKurang(c) }; });
       if (k[0] === 'ktp' && q.kKtp) item.push({ label: 'KTP ' + q.kKtp + ' pekerja belum diunggah', ket: q.ktpBelum.slice(0, 12).join(', ') + (q.ktpBelum.length > 12 ? ', +' + (q.ktpBelum.length - 12) + ' lainnya' : '') });
@@ -254,7 +254,7 @@
         : '<section class="ig ig-kecil ig-beres"><div class="ig-teks"><h2>Kelompok ini sudah lengkap</h2><p>Semua isian, kehadiran dan berkas sudah ada.</p></div></section>') +
       kurangG.map(function (g) {
         return '<section class="panel" style="padding:0"><div class="panel-h" style="padding:12px 18px;margin:0;border-bottom:1px solid var(--line)"><div><h2 style="display:inline">' + e(g.k[1]) + '</h2> <span class="kecil muted">di tab ' + e(namaTab[g.k[2]]) + '</span></div><span class="pill crit">' + g.item.length + ' kurang</span></div>' +
-          g.item.map(function (it) { return '<div class="ig-item"><span class="ig-ikon" aria-hidden="true">!</span><div style="flex:1;min-width:0"><b>' + e(it.label) + '</b>' + (it.ket ? '<div class="kecil muted">' + e(it.ket) + '</div>' : '') + '</div><a class="btn kecil utama" href="#/poktan/' + id + '/' + g.k[2] + '">' + (g.k[2] === 'dokumen' ? 'Unggah' : 'Isi') + '</a></div>'; }).join('') + '</section>';
+          g.item.map(function (it) { return '<div class="ig-item"><span class="ig-ikon" aria-hidden="true">!</span><div style="flex:1;min-width:0"><b>' + e(it.label) + '</b>' + (it.ket ? '<div class="kecil muted">' + e(it.ket) + '</div>' : '') + '</div><a class="btn kecil utama" href="#/poktan/' + id + '/' + g.k[2] + '">' + (g.k[2] === 'dokumen' || g.k[2] === 'cair' ? 'Unggah' : 'Isi') + '</a></div>'; }).join('') + '</section>';
       }).join('') +
       (q.ttdHitung === false ? '<section class="panel"><div class="panel-h"><h2>Dokumen bertanda tangan</h2><span class="pill">belum dihitung</span></div><p class="kecil">Selama berkas HOK masih disusun, dokumen bertanda tangan tidak ikut dihitung. Isi <b>Tgl dokumen HOK diserahkan ke dinas</b> di <a href="#/poktan/' + id + '/data">tab Data poktan bagian D</a> setelah berkas diserahkan untuk ditandatangani; sejak itu pindaian dokumen bertanda tangan masuk perhitungan.</p></section>' : '') +
       (lengkapG.length ? '<section class="panel"><div class="panel-h"><h2>Sudah lengkap</h2></div><div class="ig-chips ok">' + lengkapG.map(function (g) { return '<span>' + e(g.k[1]) + '</span>'; }).join('') + '</div></section>' : '') +
@@ -455,7 +455,7 @@
     muatDetail(id).then(function (ok) {
       if (!ok) return;
       var d = S.detail, p = d.poktan, h = p.hit;
-      var tabs = [['data', 'Data poktan'], ['hadir', 'Kehadiran (HOK)'], ['dokumen', 'Dokumen & foto'], ['cetak', 'Cetak form'], ['kurang', 'Kekurangan' + (h.kurang && h.kurang.n ? ' (' + h.kurang.n + ')' : '')], ['temuan', 'Temuan' + (d.temuan.length ? ' (' + d.temuan.length + ')' : '')]];
+      var tabs = [['data', 'Data poktan'], ['hadir', 'Kehadiran (HOK)'], ['dokumen', 'Dokumen & foto'], ['cair', 'Pencairan'], ['cetak', 'Cetak form'], ['kurang', 'Kekurangan' + (h.kurang && h.kurang.n ? ' (' + h.kurang.n + ')' : '')], ['temuan', 'Temuan' + (d.temuan.length ? ' (' + d.temuan.length + ')' : '')]];
       var head = '<div class="judul"><div><a href="#/poktan" class="kecil" style="font-weight:600">‹ Daftar poktan</a><h1>' + e(p.id) + ' · ' + e(p.poktan) + '</h1>' +
         '<div class="ringkas"><span><span class="tag ' + kodeKeg(p.keg) + '">' + e(p.keg) + '</span></span><span>' + e(p.desa) + ', ' + e(p.kec) + ', ' + e(p.kab) + '</span><span>Luas <b>' + U.ha(p.luas) + ' ha</b></span>' +
         '<span>Target <b>' + U.angka(h.tHOK) + ' HOK</b> · ' + U.rp(h.tBiaya) + '</span><span>Masuk <b>' + U.angka(h.rHOK) + ' HOK</b></span><span>' + pillStatus(h.status) + '</span></div></div>' +
@@ -463,6 +463,7 @@
         '<nav class="tab" aria-label="Bagian poktan">' + tabs.map(function (t) { return '<a href="#/poktan/' + encodeURIComponent(p.id) + '/' + t[0] + '" class="' + (t[0] === tab ? 'aktif' : '') + '">' + t[1] + '</a>'; }).join('') + '</nav>';
       if (tab === 'hadir') tabHadir(head);
       else if (tab === 'dokumen') tabDokumen(head);
+      else if (tab === 'cair') tabDokumen(head, true);
       else if (tab === 'cetak') tabCetak(head);
       else if (tab === 'temuan') tabTemuan(head);
       else if (tab === 'kurang') tabKurang(head);
@@ -799,7 +800,8 @@
   }
 
   // ------------------------------------------------------------------ dokumen & foto
-  function tabDokumen(head) {
+  // cair = true: menu Pencairan (bukti mutasi rekening); selain itu menu Dokumen & foto
+  function tabDokumen(head, cair) {
     var d = S.detail, p = d.poktan, tulis = bolehTulis(p.kab);
     render('poktan', head + '<div id="dok-isi"><div class="memuat">Membaca folder Google Drive…</div></div>', function () {
       var muat = S.berkas ? Promise.resolve({ ok: true, data: { berkas: S.berkas } }) : API.panggil('berkas.daftar', { id_poktan: p.id });
@@ -828,6 +830,11 @@
       var fKtpKetua = cari('idn', 'ktp_ketua'), nikKetua = String(p.nik_ketua || '');
       var ktpPekerja = function (w) { return b.filter(function (f) { return f.grup === 'ktp' && f.nama.indexOf(w.nik + '_') === 0; })[0] || (fKtpKetua && w.nik === nikKetua ? fKtpKetua : null); };
       var nIdn = hitung('idn', slot.idn.length), nRek = hitung('rek', slot.rek.length), nGeo = hitung('geo', slot.geo.length), nTtd = hitung('ttd', slot.ttd.length), nKtp = pekUnik.filter(function (w) { return !!ktpPekerja(w); }).length;
+      var dokRek = slot.rek.filter(function (s) { return !/^mutasi_/.test(s[0]); }), dokCair = slot.rek.filter(function (s) { return /^mutasi_/.test(s[0]); });
+      var nCair = dokCair.filter(function (s) { return cari('rek', s[0]); }).length;
+      // form dianggap ada bila tercatat di berkas gabungan atau dulu diunggah satu per satu
+      var fGab = cari('ttd', HOK.GABUNGAN), adaForm = function (k) { return !!cari('ttd', k) || (!!fGab && ((d.dok || {}).cek || []).indexOf(k) >= 0); };
+      nTtd = slot.ttd.filter(function (s) { return adaForm(s[0]); }).length;
       var ttdH = HOK.ttdDihitung(p), total = slot.idn.length + slot.rek.length + slot.geo.length + (ttdH ? slot.ttd.length : 0) + pekUnik.length, ada = nIdn + nRek + nGeo + (ttdH ? nTtd : 0) + nKtp;
       var kartu = function (g, s, label) {
         var f = cari(g, s), m = f && f.meta, ket = '', salah = false;
@@ -844,9 +851,15 @@
           (tulis ? tombolUnggah(g, s, f, 'image/jpeg,image/png' + (g === 'ttd' || g === 'rek' || g === 'idn' ? ',application/pdf' : '')) : '') +
           (f && tulis ? '<button class="btn kecil bahaya" data-hapus-f="' + f.id + '">Hapus</button>' : '') + '</div></div>';
       };
+      if (cair) {
+        $('#dok-isi').innerHTML = '<section class="panel"><div class="panel-h"><h2>Bukti pencairan (foto buku rekening poktan)</h2><span class="pill ' + (nCair === dokCair.length ? 'ok">Lengkap' : 'crit">' + (dokCair.length - nCair) + ' kurang') + '</span></div>' +
+          '<p class="kecil muted" style="margin:0 0 10px">Halaman mutasi buku rekening kelompok sebagai bukti dana diterima dan dana ditarik. Foto halaman depan buku rekening tetap di menu <a href="#/poktan/' + encodeURIComponent(p.id) + '/dokumen">Dokumen & foto</a>.</p>' +
+          '<div class="slot-grid">' + dokCair.map(function (s) { return kartu('rek', s[0], s[1]); }).join('') + '</div></section>';
+        pasang(); return;
+      }
       $('#dok-isi').innerHTML =
         '<section class="panel"><div class="panel-h"><h2>Kelengkapan dokumen</h2><span class="kecil muted">Disimpan di Google Drive: HOK_Tebu_15_25_2026 / ' + e(((S.boot && S.boot.kabBy) || {})[p.kab] ? S.boot.kabBy[p.kab].provinsi : '') + ' / ' + e(p.kab) + ' / ' + e(HOK.namaFolder(p)) + '</span></div>' +
-        '<div style="display:flex;gap:14px;align-items:center"><span style="font-family:var(--f-disp);font-size:40px;font-weight:600">' + Math.round(ada / total * 100) + '%</span><div style="flex:1"><div class="bar" style="height:8px"><i style="width:' + (ada / total * 100) + '%"></i></div><div class="kecil muted" style="margin-top:6px">' + ada + ' dari ' + total + ' berkas · KTP ketua & NPWP ' + nIdn + '/2 · rekening ' + nRek + '/' + slot.rek.length + ' · foto geotag ' + nGeo + '/' + slot.geo.length + ' · KTP ' + nKtp + '/' + pekUnik.length + ' · dokumen bertanda tangan ' + nTtd + '/' + slot.ttd.length + '' + (ttdH ? '' : ' (belum dihitung)') + '</div></div></div>' +
+        '<div style="display:flex;gap:14px;align-items:center"><span style="font-family:var(--f-disp);font-size:40px;font-weight:600">' + Math.round(ada / total * 100) + '%</span><div style="flex:1"><div class="bar" style="height:8px"><i style="width:' + (ada / total * 100) + '%"></i></div><div class="kecil muted" style="margin-top:6px">' + ada + ' dari ' + total + ' berkas · KTP ketua & NPWP ' + nIdn + '/2 · rekening ' + (nRek - nCair) + '/' + dokRek.length + ' · bukti pencairan ' + nCair + '/' + dokCair.length + ' · foto geotag ' + nGeo + '/' + slot.geo.length + ' · KTP ' + nKtp + '/' + pekUnik.length + ' · dokumen bertanda tangan ' + nTtd + '/' + slot.ttd.length + '' + (ttdH ? '' : ' (belum dihitung)') + '</div></div></div>' +
         (tulis ? '<p class="kecil muted" style="margin-top:8px">Foto dikecilkan otomatis sebelum diunggah (±400 KB). Tanggal dan koordinat foto dibaca dari kamera bila tersedia. Nama berkas dibuat otomatis sesuai aturan.</p>' : '') + '</section>' +
         HOK.DAFTAR_JENIS.map(function (j) {
           var pr = HOK.periode(p, j);
@@ -857,7 +870,7 @@
           kartu('idn', 'ktp_ketua', 'KTP ketua · ' + (p.ketua || 'nama ketua belum diisi')) +
           kartu('idn', 'npwp', 'NPWP atas nama ' + (p.npwp_an || '… (pilih di Data poktan)')) + '</div>' +
           '<p class="kecil muted" style="margin-top:8px">Bila ketua ikut bekerja dan tercatat di daftar hadir, KTP ketua otomatis dipakai juga sebagai KTP pekerja (tidak perlu unggah dua kali). NPWP boleh atas nama kelompok tani, ketua, atau pengurus lain.</p></section>' +
-        '<section class="panel"><div class="panel-h"><h2>Buku rekening poktan</h2><span class="kecil muted">atas nama kelompok · halaman depan dipakai di form F12</span></div><div class="slot-grid">' + slot.rek.map(function (s) { return kartu('rek', s[0], s[1]); }).join('') + '</div></section>' +
+        '<section class="panel"><div class="panel-h"><h2>Buku rekening poktan</h2><span class="kecil muted">atas nama kelompok · halaman depan dipakai di form F12</span></div><div class="slot-grid">' + dokRek.map(function (s) { return kartu('rek', s[0], s[1]); }).join('') + '</div><p class="kecil muted" style="margin-top:8px">Bukti mutasi (dana diterima dan dana ditarik) diunggah di menu <a href="#/poktan/' + encodeURIComponent(p.id) + '/cair">Pencairan</a>.</p></section>' +
         '<section class="panel"><div class="panel-h"><h2>KTP pekerja</h2><span class="kecil muted">dicocokkan dengan NIK di daftar hadir</span></div>' +
         (pekUnik.length ? '<div class="slot-grid">' + pekUnik.map(function (w) {
           var f = b.filter(function (x) { return x.grup === 'ktp' && x.nama.indexOf(w.nik + '_') === 0; })[0], pakaiKetua = !f && fKtpKetua && w.nik === nikKetua;
@@ -867,28 +880,150 @@
             (f && tulis ? '<button class="btn kecil bahaya" data-hapus-f="' + f.id + '">Hapus</button>' : '') + '</div></div>';
         }).join('') + '</div>' : '<div class="kosong">Belum ada pekerja di daftar hadir.</div>') +
         (ktpLain.length ? '<div class="galat" style="margin-top:10px">' + ktpLain.length + ' berkas KTP tidak cocok dengan NIK di daftar hadir: ' + ktpLain.map(function (f) { return e(f.nama); }).join(', ') + '</div>' : '') + '</section>' +
-        '<section class="panel"><div class="panel-h"><h2>Dokumen bertanda tangan (pindaian)</h2><span class="kecil muted">PDF atau foto setelah ditandatangani dan bermaterai</span></div>' + (HOK.ttdDihitung(p) ? '' : '<p class="kecil" style="margin:0 0 10px;padding:8px 12px;border-radius:8px;background:var(--sunk)">Belum dihitung dalam progres. Dokumen bertanda tangan mulai dihitung setelah <b>Tgl dokumen HOK diserahkan ke dinas</b> diisi di tab Data poktan bagian D.</p>') + '<div class="slot-grid">' + slot.ttd.map(function (s) { return kartu('ttd', s[0], s[1]); }).join('') + '</div></section>';
+        '<section class="panel"><div class="panel-h"><h2>Dokumen bertanda tangan (pindaian)</h2><span class="kecil muted">satu berkas gabungan, dipindai setelah ditandatangani dan bermaterai</span></div>' + (HOK.ttdDihitung(p) ? '' : '<p class="kecil" style="margin:0 0 10px;padding:8px 12px;border-radius:8px;background:var(--sunk)">Belum dihitung dalam progres. Dokumen bertanda tangan mulai dihitung setelah <b>Tgl dokumen HOK diserahkan ke dinas</b> diisi di tab Data poktan bagian D.</p>') + panelGabungan(fGab, adaForm, cari) + '</section>';
+      pasang();
+    }
+
+    function pasang() {
       $$('#dok-isi [data-lihat]').forEach(function (bt) { bt.onclick = function () { lihatBerkas(bt.dataset.lihat); }; });
       $$('#dok-isi [data-hapus-f]').forEach(function (bt) {
         bt.onclick = function () {
           if (!confirm('Hapus berkas ini dari folder Drive? Berkas dipindahkan ke sampah Drive akun tim.')) return;
-          API.panggil('berkas.hapus', { fileId: bt.dataset.hapusF }).then(function (r) { if (!r.ok) { U.toast(r.pesan, true); return; } S.berkas = r.data.berkas; gambarDok(); U.toast('Berkas dihapus'); pastikanBoot(true); });
+          API.panggil('berkas.hapus', { fileId: bt.dataset.hapusF }).then(function (r) { if (!r.ok) { U.toast(r.pesan, true); return; } S.berkas = r.data.berkas; if (r.data.dok && S.detail && S.detail.poktan.id === p.id) S.detail.dok = r.data.dok; gambarDok(); U.toast('Berkas dihapus'); pastikanBoot(true); });
         };
       });
-      $$('#dok-isi input[type=file]').forEach(function (inp) { inp.onchange = function () { if (inp.files[0]) unggah(inp.files[0], inp.dataset.grup, inp.dataset.slot); }; });
+      if ($('#gab-ceklis')) $('#gab-ceklis').onclick = function () { ubahCeklis(this.dataset.id); };
+      $$('#dok-isi input[type=file]').forEach(function (inp) { inp.onchange = function () { if (inp.id === 'gab-berkas') { var fs = [].slice.call(inp.files); inp.value = ''; if (fs.length) periksaGabungan(fs); } else if (inp.files[0]) unggah(inp.files[0], inp.dataset.grup, inp.dataset.slot); }; });
     }
 
-    function unggah(file, grup, slot) {
+    // ---------- dokumen bertanda tangan: satu berkas gabungan + pemeriksaan OCR
+    var LABEL_TTD = {}; HOK.SLOT.ttd.forEach(function (s) { LABEL_TTD[s[0]] = s[1]; });
+    function panelGabungan(fGab, adaForm, cari) {
+      var kode = HOK.SLOT.ttd.map(function (s) { return s[0]; }), kurang = kode.filter(function (k) { return !adaForm(k); });
+      var st = PROSES[p.id + '|ttd|' + HOK.GABUNGAN], lama = kode.map(function (k) { return cari('ttd', k); }).filter(Boolean), m = (fGab && fGab.meta) || {};
+      var siap = S.boot && S.boot.gabungan, id = 'gab-berkas';
+      var tombol = !tulis ? '' : !siap ? '' : st ? '<span class="btn kecil" aria-busy="true" style="opacity:.75">' + st + '</span>' :
+        '<label class="btn kecil' + (fGab ? '' : ' utama') + '">' + (fGab ? 'Ganti berkas' : 'Unggah berkas gabungan') + '<input type="file" id="' + id + '" multiple accept="application/pdf,image/jpeg,image/png"></label>';
+      return (tulis && !siap ? '<div class="galat" style="margin-bottom:10px">Server belum diperbarui ke versi ' + e(HOK.VERSI) + ', sehingga unggah berkas gabungan belum bisa dipakai. Hubungi tim pusat.</div>' : '') +
+        '<div class="slot ' + (fGab ? 'ada' : 'kurang') + '" style="margin-bottom:12px"><div class="nm">Pindaian gabungan ' + e(kode[0].slice(0, 3)) + '–' + e(kode[kode.length - 1].slice(0, 3)) + '</div><div class="ket">' +
+          (fGab ? (m.hal ? m.hal + ' halaman · ' : '') + U.angka(fGab.ukuran / 1024) + ' KB · diunggah ' + U.tglPendek(String(fGab.dibuat).slice(0, 10)) + (m.asli ? '<br>' + e(m.asli) : '')
+            : 'Belum ada berkas. Pilih satu PDF berisi semua form, atau beberapa foto sekaligus (digabung otomatis menjadi satu PDF).') + '</div><div class="act">' +
+          (fGab ? '<button class="btn kecil" data-lihat="' + fGab.id + '">Lihat</button>' : '') + tombol +
+          (fGab && tulis && siap && !st ? '<button class="btn kecil" id="gab-ceklis" data-id="' + fGab.id + '">Periksa ulang</button>' : '') +
+          (fGab && tulis && !st ? '<button class="btn kecil bahaya" data-hapus-f="' + fGab.id + '">Hapus</button>' : '') + '</div></div>' +
+        (fGab || lama.length ? '<div class="panel-h" style="margin-bottom:8px"><b>Isi dokumen</b><span class="pill ' + (kurang.length ? 'crit">' + kurang.length + ' form belum ada' : 'ok">Komplet') + '</span></div>' +
+          '<div class="slot-grid">' + kode.map(function (k) {
+            var f = cari('ttd', k), ada = adaForm(k);
+            return '<div class="slot ' + (ada ? 'ada' : 'kurang') + '"><div class="nm">' + (ada ? '✓ ' : '') + e(LABEL_TTD[k]) + '</div><div class="ket' + (ada ? '' : ' salah') + '">' + (!ada ? 'Belum ada' : f ? 'Berkas terpisah (unggahan lama)' : 'Ada di berkas gabungan') + '</div>' +
+              (f ? '<div class="act"><button class="btn kecil" data-lihat="' + f.id + '">Lihat</button>' + (tulis ? '<button class="btn kecil bahaya" data-hapus-f="' + f.id + '">Hapus</button>' : '') + '</div>' : '') + '</div>';
+          }).join('') + '</div>' : '') +
+        '<p class="kecil muted" style="margin-top:8px">Kelengkapan dibaca otomatis (OCR) dari judul form di bagian atas tiap halaman, lalu diperiksa operator. OCR tidak dapat memastikan tanda tangan, stempel dan materai; tetap periksa dengan mata.</p>';
+    }
+
+    // dialog ceklis. o: { judul, form: [kode tercentang], hal: {kode:[halaman]}, pesan, tombol, simpan(form), ulang() }
+    function dialogCeklis(o) {
+      var kode = HOK.SLOT.ttd.map(function (s) { return s[0]; });
+      return U.dialog('<h2>' + e(o.judul) + '</h2>' + (o.pesan || '') + '<div id="ck-ringkas" style="margin:10px 0"></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 16px">' +
+        kode.map(function (k) {
+          var h = (o.hal || {})[k];
+          return '<label style="display:flex;gap:8px;align-items:flex-start;padding:4px 0"><input type="checkbox" value="' + e(k) + '"' + (o.form.indexOf(k) >= 0 ? ' checked' : '') + ' style="margin-top:3px"><span>' + e(LABEL_TTD[k]) + (h ? '<br><span class="kecil muted">terbaca di hal. ' + h.join(', ') + '</span>' : '') + '</span></label>';
+        }).join('') + '</div><p class="kecil muted">Betulkan centang bila OCR salah baca. Centang hanya form yang benar-benar ada, sudah ditandatangani dan bermaterai bila diwajibkan.</p>' +
+        '<div class="baris" style="justify-content:flex-end">' + (o.ulang ? '<button class="btn" type="button" id="ck-ulang">Baca ulang dengan OCR</button>' : '') + '<button class="btn utama" type="button" id="ck-simpan">' + e(o.tombol) + '</button></div>', function (dl) {
+        var isi = function () { return $$('input[type=checkbox]', dl).filter(function (c) { return c.checked; }).map(function (c) { return c.value; }); };
+        var ringkas = function () {
+          var ada = isi(), kurang = kode.filter(function (k) { return ada.indexOf(k) < 0; });
+          $('#ck-ringkas', dl).innerHTML = kurang.length ? '<div class="galat"><b>Belum komplet: ' + kurang.length + ' dari ' + kode.length + ' form belum ada.</b><br>' + kurang.map(function (k) { return e(LABEL_TTD[k]); }).join(', ') + '</div>' : '<span class="pill ok">Komplet: ' + kode.length + ' form ada</span>';
+        };
+        $$('input[type=checkbox]', dl).forEach(function (c) { c.onchange = ringkas; }); ringkas();
+        if (o.ulang) $('#ck-ulang', dl).onclick = o.ulang;
+        $('#ck-simpan', dl).onclick = function () { var f = isi(); U.tutupDialog(); o.simpan(f); };
+      });
+    }
+    // dialog kemajuan; menutup dialog = berhenti
+    function dialogBaca() {
+      var st = { henti: false, selesai: false };
+      var dl = U.dialog('<h2>Memeriksa kelengkapan dokumen</h2><p id="bc-teks">Membuka berkas…</p><div class="bar" style="height:8px"><i id="bc-bar" style="width:0"></i></div><p class="kecil muted">Dibaca di komputer ini, isi dokumen tidak dikirim ke layanan lain. Biasanya beberapa detik per halaman. Klik Tutup untuk membatalkan.</p>');
+      dl.addEventListener('close', function () { if (!st.selesai) st.henti = true; }, { once: true });
+      st.kabar = function (t, b) { if (st.henti) return; var a = $('#bc-teks', dl), c = $('#bc-bar', dl); if (a) a.textContent = t; if (c) c.style.width = Math.round(b * 100) + '%'; };
+      st.batal = function () { return st.henti; };
+      return st;
+    }
+    function bukaSumber(files) {
+      if (files.length === 1 && files[0].type === 'application/pdf') return U.bacaBuffer(files[0]).then(OCR.sumberPdf);
+      return Promise.resolve(OCR.sumberFoto(files));
+    }
+    // OCR yang gagal (mis. internet kantor memblokir) tidak menghalangi unggah: operator mencentang sendiri
+    function bacaForm(sumber, st) {
+      return OCR.baca(sumber, HOK.SLOT.ttd.map(function (s) { return s[0]; }), st.kabar, st.batal).catch(function (er) { return { n: sumber.n, hal: {}, ragu: [], galat: (er && er.message) || String(er) }; });
+    }
+    function pesanOcr(h) {
+      return h.galat ? '<div class="galat">OCR tidak berjalan: ' + e(h.galat) + ' Centang sendiri form yang ada di dalam berkas.</div>'
+        : '<p class="kecil muted">' + h.dibaca + ' dari ' + h.n + ' halaman dibaca' + (h.dibaca < h.n ? ' (berhenti karena semua form sudah ditemukan)' : '') + '.</p>' +
+          (h.ragu.length ? '<div class="galat">Jenis pekerjaan tidak terbaca, periksa sendiri: ' + h.ragu.map(function (x) { return e(x.form) + ' hal. ' + x.hal; }).join(', ') + '</div>' : '');
+    }
+    function periksaGabungan(files) {
+      var MAKS = 10 * 1024 * 1024, satuPdf = files.length === 1 && files[0].type === 'application/pdf', total = files.reduce(function (a, f) { return a + f.size; }, 0);
+      if (!satuPdf && files.some(function (f) { return ['image/jpeg', 'image/png'].indexOf(f.type) < 0; })) { U.toast('Pilih satu PDF, atau beberapa foto JPG/PNG', true); return; }
+      if (total > 150 * 1024 * 1024) { U.toast('Berkas terlalu besar (maks. 150 MB). Pindai ulang dengan 150 dpi.', true); return; }
+      files.sort(function (a, b) { return a.name.localeCompare(b.name, 'id', { numeric: true }); });
+      var st = dialogBaca(), sumber = null, data = null, galatPustaka = '';
+      bukaSumber(files).catch(function (er) {
+        // pustaka PDF diblokir jaringan: PDF yang cukup kecil tetap bisa diunggah dengan ceklis manual
+        if (satuPdf && total <= MAKS && /tidak bisa diunduh/.test((er && er.message) || '')) { galatPustaka = er.message; return null; }
+        throw er;
+      }).then(function (s) {
+        sumber = s;
+        if (satuPdf && total <= MAKS) return U.bacaBuffer(files[0]);
+        return OCR.kecilkan(s, MAKS, st.kabar, st.batal);
+      }).then(function (buf) {
+        if (st.henti) return null;
+        data = buf; return sumber ? bacaForm(sumber, st) : { n: 0, hal: {}, ragu: [], galat: galatPustaka };
+      }).then(function (h) {
+        if (sumber) sumber.tutup();
+        if (!h || st.henti) return;
+        st.selesai = true;
+        var asli = satuPdf ? files[0].name : files.length + ' foto digabung';
+        dialogCeklis({ judul: 'Hasil pemeriksaan dokumen', form: Object.keys(h.hal), hal: h.hal, tombol: 'Unggah berkas',
+          pesan: (data.byteLength < total && satuPdf ? '<p class="kecil muted">Ukuran dikecilkan dari ' + U.angka(total / 1048576, 1) + ' MB menjadi ' + U.angka(data.byteLength / 1048576, 1) + ' MB.</p>' : '') + pesanOcr(h),
+          simpan: function (form) {
+            unggah({ type: 'application/pdf', name: asli, size: data.byteLength }, 'ttd', HOK.GABUNGAN, { data: U.keBase64(data), form: form, meta: { hal: h.n, ocr: Object.keys(h.hal).map(function (k) { return k.slice(0, 3); }).join(' ') } });
+          } });
+      }).catch(function (er) { if (sumber) sumber.tutup(); if (st.henti) return; st.selesai = true; U.tutupDialog(); U.toast((er && er.message) || String(er), true); });
+    }
+    function simpanCeklis(form) {
+      API.panggil('berkas.periksa', { id_poktan: p.id, form: form }).then(function (r) {
+        if (!r.ok) { U.toast(r.pesan, true); return; }
+        if (S.detail && S.detail.poktan.id === p.id) S.detail.dok = r.data.dok;
+        gambarDok(); U.toast('Kelengkapan dokumen disimpan'); pastikanBoot(true);
+      });
+    }
+    function ubahCeklis(fileId) {
+      dialogCeklis({ judul: 'Periksa ulang isi berkas gabungan', form: (S.detail.dok || {}).cek || [], tombol: 'Simpan ceklis', simpan: simpanCeklis, ulang: function () {
+        // jangan menutup dialog dulu: kejadian 'close' datang belakangan dan akan terbaca sebagai batal
+        var st = dialogBaca(), sumber = null;
+        ambilBerkas(fileId).then(function (r) {
+          if (!r.ok) throw new Error(r.pesan);
+          var bin = atob(r.data.data), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+          return OCR.sumberPdf(u.buffer);
+        }).then(function (s) { sumber = s; return bacaForm(s, st); }).then(function (h) {
+          sumber.tutup(); if (st.henti) return; st.selesai = true;
+          dialogCeklis({ judul: 'Hasil pemeriksaan dokumen', form: Object.keys(h.hal), hal: h.hal, pesan: pesanOcr(h), tombol: 'Simpan ceklis', simpan: simpanCeklis });
+        }).catch(function (er) { if (st.henti) return; st.selesai = true; U.tutupDialog(); U.toast((er && er.message) || String(er), true); });
+      } });
+    }
+
+    // jadi (opsional): { data, meta, form } untuk berkas gabungan yang sudah diperiksa dan bila perlu dikecilkan
+    function unggah(file, grup, slot, jadi) {
       var mime = file.type, maks = 10 * 1024 * 1024, kunci = p.id + '|' + grup + '|' + slot;
       if (['image/jpeg', 'image/png', 'application/pdf'].indexOf(mime) < 0) { U.toast('Format harus JPG, PNG atau PDF', true); return; }
-      if (mime === 'application/pdf' && file.size > maks) { U.toast('PDF maksimal 10 MB', true); return; }
-      if (file.size > maks * 3) { U.toast('Berkas terlalu besar (maks. 10 MB setelah dikecilkan)', true); return; }
+      if (!jadi && mime === 'application/pdf' && file.size > maks) { U.toast('PDF maksimal 10 MB', true); return; }
+      if (!jadi && file.size > maks * 3) { U.toast('Berkas terlalu besar (maks. 10 MB setelah dikecilkan)', true); return; }
       if (PROSES[kunci]) return;
       PROSES[kunci] = 'Menunggu…'; gambarDok();
       ANTRE.n++;
       ANTRE.p = ANTRE.p.then(function () {
         PROSES[kunci] = 'Mengunggah…'; gambarDok();
-        var siap = mime === 'application/pdf'
+        var siap = jadi ? Promise.resolve({ mime: mime, data: jadi.data, meta: jadi.meta }) : mime === 'application/pdf'
           ? U.bacaBuffer(file).then(function (buf) { return { mime: mime, data: U.keBase64(buf), meta: null }; })
           : U.bacaBuffer(file).then(function (buf) {
             var meta = mime === 'image/jpeg' ? U.exif(buf) : null;
@@ -896,13 +1031,16 @@
           });
         return siap.then(function (x) {
           if (x.meta) x.meta.asli = file.name.slice(0, 80);
-          return API.panggil('berkas.unggah', { id_poktan: p.id, grup: grup, slot: slot, mime: x.mime, data: x.data, meta: x.meta || { asli: file.name.slice(0, 80) }, ringan: true });
+          var kirim = { id_poktan: p.id, grup: grup, slot: slot, mime: x.mime, data: x.data, meta: x.meta || { asli: file.name.slice(0, 80) }, ringan: true };
+          if (jadi) kirim.form = jadi.form;
+          return API.panggil('berkas.unggah', kirim);
         }).then(function (r) {
           delete PROSES[kunci];
           if (!r.ok) { U.toast(r.pesan, true); gambarDok(); return; }
           var adaDaftar = r.data && Array.isArray(r.data.berkas), adaBaru = r.data && r.data.baru;
           if (!adaDaftar && !adaBaru) { U.toast('Jawaban server tidak lengkap; muat ulang tab ini untuk memeriksa berkas.', true); gambarDok(); return; }
           if (S.detail && S.detail.poktan.id === p.id) {
+            if (r.data.dok) S.detail.dok = r.data.dok;
             if (adaDaftar) S.berkas = r.data.berkas;
             else {
               // server versi cepat hanya mengirim berkas baru: ganti berkas lama di slot yang sama, tanpa membaca ulang folder
