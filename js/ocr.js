@@ -1,8 +1,8 @@
 /*
- * Pembacaan (OCR) pindaian dokumen bertanda tangan yang digabung dalam satu berkas. V1.0
+ * Pembacaan (OCR) pindaian dokumen bertanda tangan yang digabung dalam satu berkas. V1.1
  * Seluruh proses berjalan di browser operator: isi dokumen TIDAK dikirim ke layanan OCR pihak lain.
  * Yang diunduh dari internet hanya programnya (pdf.js, Tesseract.js) dan kamus bahasa Indonesia.
- * Yang dikenali adalah JUDUL form di bagian atas halaman. Tanda tangan, stempel dan materai tidak bisa diperiksa.
+ * Yang dikenali adalah JUDUL form di bagian atas halaman, lalu isinya dicocokkan dengan data poktan. Tanda tangan, stempel dan materai tidak bisa diperiksa.
  * Berkas ini sama persis untuk HOK 40 dan HOK 15+25; daftar form diambil dari HOK.SLOT.ttd.
  */
 var OCR = (function () {
@@ -58,6 +58,44 @@ var OCR = (function () {
     var tanam = memuat(semua, 'PENANAMAN'), olah = memuat(semua, 'PENGOLAHANTANAH') || memuat(semua, 'PENYIAPANLAHAN') || memuat(semua, 'PENGOLAHANLAHAN');
     if (tanam === olah) return { form: form, slot: '', ragu: true };
     return { form: form, slot: cocok.filter(function (s) { return (tanam ? /Penanaman$/ : /Pengolahan$/).test(s); })[0] || '' };
+  }
+
+  // ------------------------------------------------------------------ pencocokan isi dengan data poktan
+  function inti(nama) { return huruf(String(nama || '').replace(/^\s*(gabungan\s+kelompok\s+tani|kelompok\s+tani|gapoktan|poktan|koperasi(\s+tani)?|kabupaten|kab\.?|kota|kt\.?)\s+/i, '')); }
+  // true bila nilai yang terbaca jelas bukan nama yang diharapkan; nama yang terpotong ke baris berikutnya tidak dianggap beda
+  function lain(nilai, harap) {
+    var a = inti(nilai); if (a.length < 4) return false;
+    return mirip(a, harap) < 0.75 && !memuat(a, harap) && !(a.length >= 5 && memuat(harap, a));
+  }
+  function rapi(t) { return String(t).replace(/[^A-Za-z0-9 .'-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40); }
+  /*
+   * acuan: { keg, kegLain: [nama kegiatan lain], poktan, kab, skema: '40' | '1525' }
+   * hasil: [{ apa, tertulis, harap }]; hanya yang jelas berbeda. Yang tidak terbaca tidak dilaporkan sebagai salah.
+   */
+  function cocokkan(teks, form, acuan) {
+    if (!acuan) return [];
+    var baris = String(teks || '').split(/\n/), semua = huruf(teks), out = [];
+    function posisi(k) { var t = huruf(k); if (!memuat(semua, t)) return -1; for (var i = 0; i + t.length <= semua.length; i++) if (jarak(semua.substr(i, t.length), t) <= Math.floor(t.length * 0.15)) return i; return semua.indexOf(t); }
+    // jenis kegiatan: SPK boleh menyebut kegiatan lain di isi, asal kegiatan yang benar disebut lebih dulu
+    var pk = acuan.keg ? posisi(acuan.keg) : -1;
+    (acuan.kegLain || []).forEach(function (k) {
+      var pl = posisi(k); if (!acuan.keg || pl < 0) return;
+      if (pk < 0 || pl < pk || form !== 'F01') out.push({ apa: 'kegiatan', tertulis: k, harap: acuan.keg });
+    });
+    // skema: berkas HOK 40 terunggah di HOK 15+25 atau sebaliknya
+    if (acuan.skema === '40' && memuat(semua, 'DANPENANAMAN')) out.push({ apa: 'skema', tertulis: 'HOK 15+25 (ada penanaman)', harap: 'HOK 40' });
+    if (acuan.skema === '1525' && memuat(semua, 'BONGKARRATOONDANPENGOLAHANTANAH') && !memuat(semua, 'PENANAMAN')) out.push({ apa: 'skema', tertulis: 'HOK 40 (tanpa penanaman)', harap: 'HOK 15+25' });
+    function nama(apa, harap, pola) {
+      var h = inti(harap); if (h.length < 4 || memuat(semua, h)) return;
+      for (var i = 0; i < baris.length; i++) for (var j = 0; j < pola.length; j++) {
+        var m = baris[i].match(pola[j]); if (!m) continue;
+        var v = m[1].split(/[,(]|\b(?:desa|kec|kecamatan|kab|kabupaten|prov|provinsi|alamat|luas|jenis)\b/i)[0];
+        if (inti(v).length >= 4) { if (lain(v, h)) out.push({ apa: apa, tertulis: rapi(v), harap: harap }); return; }
+      }
+    }
+    nama('nama kelompok', acuan.poktan, [/:.*?(?:kelompok\s*tani|poktan)\s+(.+)$/i, /(?:kelompok\s*tani|gapoktan|koperasi(?:\s*tani)?)\s*[:;]\s*(.+)$/i]);
+    nama('kabupaten', acuan.kab, [/kabupaten\s+(.+?)\s+prov/i, /kabupaten\s*[:;]\s*(.+)$/i]);
+    return out;
   }
 
   // ------------------------------------------------------------------ pustaka
@@ -123,25 +161,28 @@ var OCR = (function () {
   }
   /*
    * daftar: kode slot form yang wajib; kabar(teks, bagian 0..1); batal(): true bila dihentikan.
-   * hasil: { n, hal: { slot: [nomor halaman] }, ragu: [{form, hal}], dibaca }
+   * acuan (opsional): data poktan untuk cocokkan().
+   * hasil: { n, hal: { slot: [nomor halaman] }, ragu: [{form, hal}], salah: [{form, slot, hal, beda}], dibaca }
+   * Halaman yang isinya tidak cocok masuk ke salah, bukan hal, sehingga formnya tidak tercentang otomatis.
    */
-  function baca(sumber, daftar, kabar, batal) {
-    var hal = {}, ragu = [], selesai = 0, i = 0, workers = [], dibaca = 0, siapW = null;
-    function lengkap() { return daftar.every(function (s) { return hal[s]; }); }
-    function catat(k, no) { if (k.slot) (hal[k.slot] = hal[k.slot] || []).push(no); else if (k.ragu) ragu.push({ form: k.form, hal: no }); }
+  function baca(sumber, daftar, kabar, batal, acuan) {
+    var hal = {}, ragu = [], salah = [], selesai = 0, i = 0, workers = [], dibaca = 0, siapW = null;
+    function lengkap() { return daftar.every(function (s) { return hal[s] || salah.some(function (x) { return x.slot === s; }); }); }
+    function catat(k, no) { if (k.beda && k.beda.length) salah.push({ form: k.form, slot: k.slot, hal: no, beda: k.beda }); else if (k.slot) (hal[k.slot] = hal[k.slot] || []).push(no); else if (k.ragu) ragu.push({ form: k.form, hal: no }); }
+    function periksa(t) { var k = kenali(t, daftar); if (k.form && k.form !== '-') k.beda = cocokkan(t, k.form, acuan); return k; }
     function pembaca(ke) {
       if (!siapW) siapW = skrip(TESS);
       return siapW.then(function () { return workers[ke] || window.Tesseract.createWorker('ind').then(function (w) { workers[ke] = w; return w; }); });
     }
     function satu(no, ke) {
       return sumber.teks(no).then(function (t) {
-        if (huruf(t).length > 60) return kenali(t.split('\n').slice(0, 40).join('\n'), daftar);
+        if (huruf(t).length > 60) return periksa(t.split('\n').slice(0, 40).join('\n'));
         return sumber.kanvas(no, SISI).then(function (c) {
           var arah = [0, 90, 270, 180];
           var coba = function (a) {
             if (a >= arah.length || batal()) return { form: '', slot: '' };
             return pembaca(ke).then(function (w) { return w.recognize(putarAtas(c, arah[a])); }).then(function (r) {
-              var k = kenali(r.data.text, daftar);
+              var k = periksa(r.data.text);
               // teks terbaca jelas tetapi tanpa judul = halaman lanjutan, tidak perlu dicoba miring
               var kata = (r.data.words || []).filter(function (x) { return x.confidence > 70 && huruf(x.text).length > 3; }).length;
               return k.form || kata >= 12 ? k : coba(a + 1);
@@ -162,7 +203,8 @@ var OCR = (function () {
     for (var q = 0; q < n; q++) antre.push(jalan(q));
     return Promise.all(antre).then(function () {
       tutup(); Object.keys(hal).forEach(function (s) { hal[s].sort(function (a, b) { return a - b; }); });
-      return { n: sumber.n, hal: hal, ragu: ragu, dibaca: dibaca };
+      salah.sort(function (a, b) { return a.hal - b.hal; });
+      return { n: sumber.n, hal: hal, ragu: ragu, salah: salah, dibaca: dibaca };
     }, function (er) { i = sumber.n; tutup(); throw er; });
   }
 
@@ -210,6 +252,6 @@ var OCR = (function () {
     return pakai(0);
   }
 
-  return { kenali: kenali, sumberPdf: sumberPdf, sumberFoto: sumberFoto, baca: baca, kecilkan: kecilkan, pdfDariJpeg: pdfDariJpeg };
+  return { kenali: kenali, cocokkan: cocokkan, sumberPdf: sumberPdf, sumberFoto: sumberFoto, baca: baca, kecilkan: kecilkan, pdfDariJpeg: pdfDariJpeg };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = OCR;

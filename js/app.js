@@ -917,22 +917,22 @@
             return '<div class="slot ' + (ada ? 'ada' : 'kurang') + '"><div class="nm">' + (ada ? '✓ ' : '') + e(LABEL_TTD[k]) + '</div><div class="ket' + (ada ? '' : ' salah') + '">' + (!ada ? 'Belum ada' : f ? 'Berkas terpisah (unggahan lama)' : 'Ada di berkas gabungan') + '</div>' +
               (f ? '<div class="act"><button class="btn kecil" data-lihat="' + f.id + '">Lihat</button>' + (tulis ? '<button class="btn kecil bahaya" data-hapus-f="' + f.id + '">Hapus</button>' : '') + '</div>' : '') + '</div>';
           }).join('') + '</div>' : '') +
-        '<p class="kecil muted" style="margin-top:8px">Kelengkapan dibaca otomatis (OCR) dari judul form di bagian atas tiap halaman, lalu diperiksa operator. OCR tidak dapat memastikan tanda tangan, stempel dan materai; tetap periksa dengan mata.</p>';
+        '<p class="kecil muted" style="margin-top:8px">Kelengkapan dibaca otomatis (OCR) dari judul form di bagian atas tiap halaman. Jenis kegiatan, nama kelompok dan kabupaten dicocokkan dengan data poktan, lalu diperiksa operator. OCR tidak dapat memastikan tanda tangan, stempel dan materai; tetap periksa dengan mata.</p>';
     }
 
-    // dialog ceklis. o: { judul, form: [kode tercentang], hal: {kode:[halaman]}, pesan, tombol, simpan(form), ulang() }
+    // dialog ceklis. o: { judul, form: [kode tercentang], hal: {kode:[halaman]}, salah: [halaman tidak cocok], pesan, tombol, simpan(form), ulang() }
     function dialogCeklis(o) {
       var kode = HOK.SLOT.ttd.map(function (s) { return s[0]; });
       return U.dialog('<h2>' + e(o.judul) + '</h2>' + (o.pesan || '') + '<div id="ck-ringkas" style="margin:10px 0"></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 16px">' +
         kode.map(function (k) {
-          var h = (o.hal || {})[k];
-          return '<label style="display:flex;gap:8px;align-items:flex-start;padding:4px 0"><input type="checkbox" value="' + e(k) + '"' + (o.form.indexOf(k) >= 0 ? ' checked' : '') + ' style="margin-top:3px"><span>' + e(LABEL_TTD[k]) + (h ? '<br><span class="kecil muted">terbaca di hal. ' + h.join(', ') + '</span>' : '') + '</span></label>';
+          var h = (o.hal || {})[k], b = (o.salah || []).filter(function (x) { return x.slot === k; });
+          return '<label style="display:flex;gap:8px;align-items:flex-start;padding:4px 0"><input type="checkbox" value="' + e(k) + '"' + (o.form.indexOf(k) >= 0 ? ' checked' : '') + ' style="margin-top:3px"><span>' + e(LABEL_TTD[k]) + (h ? '<br><span class="kecil muted">terbaca di hal. ' + h.join(', ') + '</span>' : '') + b.map(function (x) { return '<br><span class="kecil" style="color:var(--crit)">hal. ' + x.hal + ' tidak cocok: ' + e(x.beda.map(function (y) { return y.apa; }).join(', ')) + '</span>'; }).join('') + '</span></label>';
         }).join('') + '</div><p class="kecil muted">Betulkan centang bila OCR salah baca. Centang hanya form yang benar-benar ada, sudah ditandatangani dan bermaterai bila diwajibkan.</p>' +
         '<div class="baris" style="justify-content:flex-end">' + (o.ulang ? '<button class="btn" type="button" id="ck-ulang">Baca ulang dengan OCR</button>' : '') + '<button class="btn utama" type="button" id="ck-simpan">' + e(o.tombol) + '</button></div>', function (dl) {
         var isi = function () { return $$('input[type=checkbox]', dl).filter(function (c) { return c.checked; }).map(function (c) { return c.value; }); };
         var ringkas = function () {
           var ada = isi(), kurang = kode.filter(function (k) { return ada.indexOf(k) < 0; });
-          $('#ck-ringkas', dl).innerHTML = kurang.length ? '<div class="galat"><b>Belum komplet: ' + kurang.length + ' dari ' + kode.length + ' form belum ada.</b><br>' + kurang.map(function (k) { return e(LABEL_TTD[k]); }).join(', ') + '</div>' : '<span class="pill ok">Komplet: ' + kode.length + ' form ada</span>';
+          $('#ck-ringkas', dl).innerHTML = kurang.length ? '<div class="galat"><b>Belum komplet: ' + kurang.length + ' dari ' + kode.length + ' form belum ada atau belum cocok.</b><br>' + kurang.map(function (k) { return e(LABEL_TTD[k]); }).join(', ') + '</div>' : '<span class="pill ok">Komplet: ' + kode.length + ' form ada</span>';
         };
         $$('input[type=checkbox]', dl).forEach(function (c) { c.onchange = ringkas; }); ringkas();
         if (o.ulang) $('#ck-ulang', dl).onclick = o.ulang;
@@ -954,11 +954,26 @@
     }
     // OCR yang gagal (mis. internet kantor memblokir) tidak menghalangi unggah: operator mencentang sendiri
     function bacaForm(sumber, st) {
-      return OCR.baca(sumber, HOK.SLOT.ttd.map(function (s) { return s[0]; }), st.kabar, st.batal).catch(function (er) { return { n: sumber.n, hal: {}, ragu: [], galat: (er && er.message) || String(er) }; });
+      return OCR.baca(sumber, HOK.SLOT.ttd.map(function (s) { return s[0]; }), st.kabar, st.batal, { keg: p.keg, kegLain: Object.keys(HOK.KEG).filter(function (k) { return k !== p.keg; }), poktan: p.poktan, kab: p.kab, skema: '1525' }).catch(function (er) { return { n: sumber.n, hal: {}, ragu: [], salah: [], galat: (er && er.message) || String(er) }; });
+    }
+    function pesanSalah(h) {
+      if (!h.salah.length) return '';
+      // kelompok atau kabupaten berbeda di sebagian besar form: kemungkinan besar salah pilih berkas atau salah poktan
+      var orang = h.salah.filter(function (x) { return x.beda.some(function (b) { return b.apa !== 'kegiatan'; }); }).length;
+      // satu baris per jenis kesalahan, diikuti daftar form dan halamannya
+      var kel = [], idx = {};
+      h.salah.forEach(function (x) { x.beda.forEach(function (b) {
+        var kunci = b.apa + '|' + b.tertulis.replace(/^kt\s+/i, '').toUpperCase(), g = idx[kunci];
+        if (!g) { g = idx[kunci] = { b: b, di: [] }; kel.push(g); }
+        g.di.push(x.form + ' hal. ' + x.hal);
+      }); });
+      return '<div class="galat" style="margin-bottom:8px"><b>' + (orang > 2 ? 'Kemungkinan salah berkas atau salah poktan.' : 'Ada dokumen yang isinya tidak cocok dengan data poktan.') + '</b><br>' +
+        kel.map(function (g) { return e(g.b.apa.charAt(0).toUpperCase() + g.b.apa.slice(1)) + ' tertulis <b>' + e(g.b.tertulis) + '</b>, seharusnya <b>' + e(g.b.harap) + '</b>: ' + e(g.di.join(', ')) + '.'; }).join('<br>') +
+        '<br>Form tersebut tidak dicentang. Perbaiki dokumennya, atau centang sendiri bila OCR salah baca.</div>';
     }
     function pesanOcr(h) {
       return h.galat ? '<div class="galat">OCR tidak berjalan: ' + e(h.galat) + ' Centang sendiri form yang ada di dalam berkas.</div>'
-        : '<p class="kecil muted">' + h.dibaca + ' dari ' + h.n + ' halaman dibaca' + (h.dibaca < h.n ? ' (berhenti karena semua form sudah ditemukan)' : '') + '.</p>' +
+        : pesanSalah(h) + '<p class="kecil muted">' + h.dibaca + ' dari ' + h.n + ' halaman dibaca' + (h.dibaca < h.n ? ' (berhenti karena semua form sudah ditemukan)' : '') + '.</p>' +
           (h.ragu.length ? '<div class="galat">Jenis pekerjaan tidak terbaca, periksa sendiri: ' + h.ragu.map(function (x) { return e(x.form) + ' hal. ' + x.hal; }).join(', ') + '</div>' : '');
     }
     function periksaGabungan(files) {
@@ -977,13 +992,13 @@
         return OCR.kecilkan(s, MAKS, st.kabar, st.batal);
       }).then(function (buf) {
         if (st.henti) return null;
-        data = buf; return sumber ? bacaForm(sumber, st) : { n: 0, hal: {}, ragu: [], galat: galatPustaka };
+        data = buf; return sumber ? bacaForm(sumber, st) : { n: 0, hal: {}, ragu: [], salah: [], galat: galatPustaka };
       }).then(function (h) {
         if (sumber) sumber.tutup();
         if (!h || st.henti) return;
         st.selesai = true;
         var asli = satuPdf ? files[0].name : files.length + ' foto digabung';
-        dialogCeklis({ judul: 'Hasil pemeriksaan dokumen', form: Object.keys(h.hal), hal: h.hal, tombol: 'Unggah berkas',
+        dialogCeklis({ judul: 'Hasil pemeriksaan dokumen', form: Object.keys(h.hal), hal: h.hal, salah: h.salah, tombol: 'Unggah berkas',
           pesan: (data.byteLength < total && satuPdf ? '<p class="kecil muted">Ukuran dikecilkan dari ' + U.angka(total / 1048576, 1) + ' MB menjadi ' + U.angka(data.byteLength / 1048576, 1) + ' MB.</p>' : '') + pesanOcr(h),
           simpan: function (form) {
             unggah({ type: 'application/pdf', name: asli, size: data.byteLength }, 'ttd', HOK.GABUNGAN, { data: U.keBase64(data), form: form, meta: { hal: h.n, ocr: Object.keys(h.hal).map(function (k) { return k.slice(0, 3); }).join(' ') } });
@@ -1007,7 +1022,7 @@
           return OCR.sumberPdf(u.buffer);
         }).then(function (s) { sumber = s; return bacaForm(s, st); }).then(function (h) {
           sumber.tutup(); if (st.henti) return; st.selesai = true;
-          dialogCeklis({ judul: 'Hasil pemeriksaan dokumen', form: Object.keys(h.hal), hal: h.hal, pesan: pesanOcr(h), tombol: 'Simpan ceklis', simpan: simpanCeklis });
+          dialogCeklis({ judul: 'Hasil pemeriksaan dokumen', form: Object.keys(h.hal), hal: h.hal, salah: h.salah, pesan: pesanOcr(h), tombol: 'Simpan ceklis', simpan: simpanCeklis });
         }).catch(function (er) { if (st.henti) return; st.selesai = true; U.tutupDialog(); U.toast((er && er.message) || String(er), true); });
       } });
     }
